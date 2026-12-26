@@ -554,7 +554,7 @@ class App:
 
     # ---------- Meine-KI-Helfer (leichte Arbeiten auf der Box)
 
-    HELFER_APK_URL = "https://github.com/tinoknopp-rgb/MeineKI-Helfer-Updates/releases/latest/download/MeineKI-Helfer.apk"
+    HELFER_APK_URL = "https://github.com/tinoknopp-rgb/MeineKI-Helfer/releases/latest/download/MeineKI-Helfer.apk"
 
     def helfer_dialog(self):
         if not messagebox.askyesno(
