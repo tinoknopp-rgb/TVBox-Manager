@@ -2,6 +2,8 @@ name: EXE bauen
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -12,7 +14,12 @@ jobs:
           python-version: "3.12"
       - run: pip install pyinstaller
       - run: pyinstaller --onefile --noconsole --name TVBox-Manager tvbox_manager.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TVBox-Manager-exe
-          path: dist/TVBox-Manager.exe
+      # Als Release statt Artifact: zählt nicht zum Artifact-Speicher
+      - name: Als Release "neueste" veröffentlichen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete neueste --yes --cleanup-tag || true
+          gh release create neueste dist/TVBox-Manager.exe --title "TVBox-Manager (neueste)" --notes "Automatisch gebaut aus ${GITHUB_SHA::7}" --latest
