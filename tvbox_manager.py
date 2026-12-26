@@ -268,6 +268,7 @@ class App:
             ("📱  Installierte Apps …", self.apps_window),
             ("🖼  Screenshot", self.screenshot),
             ("🖥  Bildschirm anzeigen", self.mirror),
+            ("🤝  Meine-KI-Helfer …", self.helfer_dialog),
             ("🔄  Box neu starten", self.reboot),
         ]
         for i, (t, fn) in enumerate(buttons):
@@ -549,6 +550,44 @@ class App:
         def job():
             if self.ensure():
                 self._install(p)
+        self.bg(job)
+
+    # ---------- Meine-KI-Helfer (leichte Arbeiten auf der Box)
+
+    HELFER_APK_URL = "https://github.com/tinoknopp-rgb/MeineKI-Helfer-Updates/releases/latest/download/MeineKI-Helfer.apk"
+
+    def helfer_dialog(self):
+        if not messagebox.askyesno(
+                "Meine-KI-Helfer",
+                "Den Meine-KI-Helfer auf die TV-Box installieren und starten?\n\n"
+                "Er nimmt deiner KI leichte Arbeiten ab (Internet-Recherche, Webseiten lesen, PDF-Text) "
+                "und läuft im Hintergrund auf der Box. Meine KI findet ihn danach im Netzwerk."):
+            return
+
+        def job():
+            if not self.ensure():
+                return
+            tmp = os.path.join(tempfile.gettempdir(), "MeineKI-Helfer.apk")
+            self.log("Lade neueste Helfer-App herunter …")
+            try:
+                req = urllib.request.Request(self.HELFER_APK_URL, headers={"User-Agent": "TVBox-Manager"})
+                with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
+                    shutil.copyfileobj(r, f)
+            except Exception as e:
+                self.log("✘ Konnte die Helfer-App nicht laden: " + str(e))
+                self.log("  Ist „MeineKI-Helfer“ schon gebaut und veröffentlicht? (Repo → Releases → neueste)")
+                return
+            self._install(tmp)
+            _, out = self.adb.run(["shell", "pm", "list", "packages", "-3"])
+            pkg = next((ln.split(":", 1)[1].strip() for ln in out.splitlines() if "helfer" in ln.lower()), "")
+            if pkg:
+                self.log("Starte den Helfer …")
+                self.adb.run(["shell", "monkey", "-p", pkg, "-c", "android.intent.category.LEANBACK_LAUNCHER", "1"])
+                self.adb.run(["shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"])
+            dev = self.current_device() or {}
+            ip = (dev.get("ip", "") or "").split(":")[0]
+            self.log(f"✔ Fertig. Der Helfer läuft auf {ip}:8790.")
+            self.log("  In Meine KI → 🤝 Helfer → „🔎 Helfer suchen“ → aufnehmen.")
         self.bg(job)
 
     # ---------- Dateien
